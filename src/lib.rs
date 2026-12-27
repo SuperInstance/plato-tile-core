@@ -47,6 +47,7 @@
 //! ```
 
 #![doc = include_str!("../README.md")]
+#![forbid(unsafe_code)]
 use std::collections::{HashMap, HashSet};
 
 /// Polarity of a tile's claim (e2e `Polarity`; sentiment sign).
@@ -880,4 +881,14 @@ pub fn checksum(tiles: &[Tile]) -> u64 {
         mix(&t.confidence.to_bits().to_le_bytes());
     }
     h
+}
+
+impl Tile {
+    /// Lego stud: distance of `confidence` outside `[0, 1]` (0.0 = in range).
+    pub fn max_constraint_error(&self) -> f64 {
+        if self.confidence.is_nan() {
+            return f64::INFINITY;
+        }
+        (-self.confidence).max(self.confidence - 1.0).max(0.0)
+    }
 }

@@ -1,6 +1,6 @@
 [package]
 name = "plato-tile-core"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 license = "MIT"
 description = "One Tile type + stage traits: the plato-tile pipeline reinvented as a conserved lifecycle (validate/score/dedup/store/search/version/codec as stages, not formats)"
