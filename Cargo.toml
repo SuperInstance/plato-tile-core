@@ -1,10 +1,12 @@
 [package]
 name = "plato-tile-core"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "MIT"
 description = "One Tile type + stage traits: the plato-tile pipeline reinvented as a conserved lifecycle (validate/score/dedup/store/search/version/codec as stages, not formats)"
 repository = "https://github.com/SuperInstance/plato-tile-core"
+documentation = "https://docs.rs/plato-tile-core"
+readme = "README.md"
 keywords = ["plato", "tile", "pipeline", "knowledge"]
 categories = ["data-structures"]
 

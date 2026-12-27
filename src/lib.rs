@@ -49,16 +49,12 @@
 use std::collections::{HashMap, HashSet};
 
 /// Polarity of a tile's claim (e2e `Polarity`; sentiment sign).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Polarity {
     Positive,
     Negative,
+    #[default]
     Neutral,
-}
-impl Default for Polarity {
-    fn default() -> Self {
-        Polarity::Neutral
-    }
 }
 impl Polarity {
     pub fn as_str(&self) -> &'static str {
@@ -68,6 +64,9 @@ impl Polarity {
             Polarity::Neutral => "neutral",
         }
     }
+    /// Infallible by design: unknown strings read as `Neutral`, matching
+    /// the original pipeline. Hence not `std::str::FromStr`.
+    #[allow(clippy::should_implement_trait)]
     pub fn from_str(s: &str) -> Polarity {
         match s {
             "positive" => Polarity::Positive,
@@ -255,11 +254,7 @@ impl Pipeline {
         Ok(cur)
     }
     /// Run a batch; accepted tiles and rejections, both in input order.
-    pub fn run_batch(
-        &mut self,
-        tiles: Vec<Tile>,
-        ctx: &Ctx,
-    ) -> (Vec<Tile>, Vec<(String, Reject)>) {
+    pub fn run_batch(&mut self, tiles: Vec<Tile>, ctx: &Ctx) -> (Vec<Tile>, Vec<(String, Reject)>) {
         let mut ok = Vec::new();
         let mut bad = Vec::new();
         for t in tiles {
@@ -550,8 +545,7 @@ impl Store {
         self.tiles.get(id).map(|v| v.len()).unwrap_or(0)
     }
     pub fn all_latest(&self) -> Vec<&StoredTile> {
-        let mut v: Vec<&StoredTile> =
-            self.tiles.values().filter_map(|x| x.last()).collect();
+        let mut v: Vec<&StoredTile> = self.tiles.values().filter_map(|x| x.last()).collect();
         v.sort_by(|a, b| a.tile.id.cmp(&b.tile.id));
         v
     }
@@ -658,7 +652,11 @@ impl Tile {
     /// Shared wire payload — the schema a plato-torch room export and this
     /// pipeline agree on. Field names are the contract.
     pub fn to_json(&self) -> String {
-        let tags: Vec<String> = self.tags.iter().map(|t| format!("\"{}\"", esc(t))).collect();
+        let tags: Vec<String> = self
+            .tags
+            .iter()
+            .map(|t| format!("\"{}\"", esc(t)))
+            .collect();
         let deps: Vec<String> = self
             .dependencies
             .iter()
@@ -759,7 +757,13 @@ impl Tile {
             String::from_utf8_lossy(&slice[..end]).into_owned()
         };
         let conf = f32::from_le_bytes(b[372..376].try_into().ok()?) as f64;
-        let mut t = Tile::new(&get(0, 64), &get(64, 128), &get(192, 128), &get(320, 32), conf);
+        let mut t = Tile::new(
+            &get(0, 64),
+            &get(64, 128),
+            &get(192, 128),
+            &get(320, 32),
+            conf,
+        );
         let tags = get(352, 20);
         if !tags.is_empty() {
             t.tags = tags.split(',').map(|s| s.to_string()).collect();
@@ -818,7 +822,9 @@ fn json_num(s: &str, key: &str) -> Option<f64> {
 }
 fn json_str_array(s: &str, key: &str) -> Vec<String> {
     let pat = format!("\"{}\"", key);
-    let Some(i) = s.find(&pat) else { return Vec::new() };
+    let Some(i) = s.find(&pat) else {
+        return Vec::new();
+    };
     let Some(open) = s[i..].find('[') else {
         return Vec::new();
     };

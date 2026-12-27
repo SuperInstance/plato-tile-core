@@ -8,7 +8,10 @@ fn tile(id: &str, q: &str, a: &str, d: &str, conf: f64) -> Tile {
     Tile::new(id, q, a, d, conf).created_at(NOW)
 }
 fn ctx(q: &str) -> Ctx {
-    Ctx { query: q.into(), now: NOW }
+    Ctx {
+        query: q.into(),
+        now: NOW,
+    }
 }
 fn full_pipe() -> Pipeline {
     Pipeline::new()
@@ -27,19 +30,39 @@ fn e2e_accept_valid_and_exact_score() {
     let mut p = full_pipe();
     let out = p
         .run(
-            tile("t1", "What is constraint theory?", "Geometric snapping for deterministic computation.", "constraint_theory", 0.9),
+            tile(
+                "t1",
+                "What is constraint theory?",
+                "Geometric snapping for deterministic computation.",
+                "constraint_theory",
+                0.9,
+            ),
             &ctx("constraint theory"),
         )
         .unwrap();
     let expected = (1.0 / 9.0) * 0.30 + 0.9 * 0.25 + 0.8 * 0.20 + 1.0 * 0.15;
-    assert!((out.score - expected).abs() < 1e-12, "{} vs {}", out.score, expected);
+    assert!(
+        (out.score - expected).abs() < 1e-12,
+        "{} vs {}",
+        out.score,
+        expected
+    );
     assert_eq!(out.version, 1);
 }
 
 #[test]
 fn e2e_reject_low_confidence_and_short_content() {
     let mut p = full_pipe();
-    let r = p.run(tile("t2", "Short question here", "Short answer here ok", "test", 0.1), &ctx("x"));
+    let r = p.run(
+        tile(
+            "t2",
+            "Short question here",
+            "Short answer here ok",
+            "test",
+            0.1,
+        ),
+        &ctx("x"),
+    );
     assert_eq!(r.unwrap_err().reason, "confidence");
     let mut p = full_pipe();
     let r = p.run(tile("t3", "Q?", "A.", "test", 0.9), &ctx("x"));
@@ -50,14 +73,26 @@ fn e2e_reject_low_confidence_and_short_content() {
 fn keyword_gating() {
     // e2e test_scorer_keyword_gating
     let s = Score::e2e();
-    let t = tile("kg", "What is quantum computing?", "Qubits and superposition.", "physics", 0.9);
+    let t = tile(
+        "kg",
+        "What is quantum computing?",
+        "Qubits and superposition.",
+        "physics",
+        0.9,
+    );
     assert!(s.score(&t, &ctx("quantum computing")) > 0.1);
     assert!(s.score(&t, &ctx("fishing salmon trolling")) < 0.01);
 }
 
 #[test]
 fn controversy_and_temporal_signals() {
-    let mut t = tile("c1", "What is LoRA?", "Low-rank adaptation for fine-tuning.", "training", 0.9);
+    let mut t = tile(
+        "c1",
+        "What is LoRA?",
+        "Low-rank adaptation for fine-tuning.",
+        "training",
+        0.9,
+    );
     t.challenge_count = 4;
     assert!((controversy_signal(&t) - 0.2).abs() < 1e-12); // 4*0.05
     t.challenge_count = 100;
@@ -73,22 +108,46 @@ fn eight_signal_weights() {
     // plato-tile-scorer ScoringWeights::default sum to 1.0; a tile with
     // every derived signal at 1.0 and full keyword match scores ~1.0
     // minus the controversy mapping (challenged: min(ch*.05,.3)/.3 = 1).
-    let mut t = tile("s", "alpha beta", "alpha beta gamma delta epsilon zeta", "d", 1.0);
+    let mut t = tile(
+        "s",
+        "alpha beta",
+        "alpha beta gamma delta epsilon zeta",
+        "d",
+        1.0,
+    );
     t.ghost_score = 1.0;
     t.use_count = 100_000; // ln(n+1)/10 > 1, capped
     t.success_rate = 1.0;
     t.challenge_count = 6;
     let score = Score::eight_signal().score(&t, &ctx("alpha beta"));
     // keyword = 2/6 distinct tile words, frequency = 1 (use>=10)
-    let expected = 0.10 + 0.10 + 0.20 + 0.8 * 0.15 + 0.10 + (2.0/6.0) * 0.25 + 0.05 + 0.05;
+    let expected = 0.10 + 0.10 + 0.20 + 0.8 * 0.15 + 0.10 + (2.0 / 6.0) * 0.25 + 0.05 + 0.05;
     assert!((score - expected).abs() < 1e-9, "{score} vs {expected}");
 }
 
 #[test]
 fn dedup_exact_and_jaccard() {
-    let a = tile("da", "What is flux?", "Bytecode runtime for agents.", "flux", 0.9);
-    let b = tile("db", "What is flux?", "Bytecode runtime for agents.", "flux", 0.9);
-    let c = tile("dc", "What is flux runtime?", "Bytecode VM for deterministic execution.", "flux", 0.9);
+    let a = tile(
+        "da",
+        "What is flux?",
+        "Bytecode runtime for agents.",
+        "flux",
+        0.9,
+    );
+    let b = tile(
+        "db",
+        "What is flux?",
+        "Bytecode runtime for agents.",
+        "flux",
+        0.9,
+    );
+    let c = tile(
+        "dc",
+        "What is flux runtime?",
+        "Bytecode VM for deterministic execution.",
+        "flux",
+        0.9,
+    );
     assert!(is_duplicate(&a, &b));
     assert!(!is_duplicate(&a, &c));
     assert_eq!(jaccard("a b c", "a b c"), 1.0);
@@ -100,11 +159,32 @@ fn dedup_exact_and_jaccard() {
 #[test]
 fn store_versioning_and_diff() {
     let mut store = Store::new();
-    let v1 = store.insert(tile("v1", "What is PLATO?", "Training pipeline for agents.", "plato", 0.9), NOW);
-    let v2 = store.insert(tile("v1", "What is PLATO?", "Training pipeline with tiles, rooms, and ensigns.", "plato", 0.95), NOW);
+    let v1 = store.insert(
+        tile(
+            "v1",
+            "What is PLATO?",
+            "Training pipeline for agents.",
+            "plato",
+            0.9,
+        ),
+        NOW,
+    );
+    let v2 = store.insert(
+        tile(
+            "v1",
+            "What is PLATO?",
+            "Training pipeline with tiles, rooms, and ensigns.",
+            "plato",
+            0.95,
+        ),
+        NOW,
+    );
     assert_eq!((v1.version, v2.version), (1, 2));
     assert_eq!(store.version_count("v1"), 2);
-    assert_eq!(store.get_version("v1", 1).unwrap().tile.answer, "Training pipeline for agents.");
+    assert_eq!(
+        store.get_version("v1", 1).unwrap().tile.answer,
+        "Training pipeline for agents."
+    );
     assert_eq!(store.get_latest("v1").unwrap().parent_version, Some(1));
     let a = tile("va", "Q?", "A1 answer here", "d", 0.9);
     let b = tile("vb", "Q?", "A2 answer here", "d", 0.9);
@@ -118,7 +198,13 @@ fn search_ranks_and_filters() {
     let tiles = vec![
         tile("s1", "What is flux?", "Bytecode runtime.", "flux", 0.8),
         tile("s2", "What is fishing?", "Catching fish.", "fishing", 0.9),
-        tile("s3", "What is flux runtime?", "Deterministic bytecode VM.", "flux", 0.9),
+        tile(
+            "s3",
+            "What is flux runtime?",
+            "Deterministic bytecode VM.",
+            "flux",
+            0.9,
+        ),
     ];
     let r = search(&tiles, &ctx("flux runtime"));
     // punctuation-sensitive original: s1 has "flux?"/"runtime.", no exact
@@ -131,7 +217,16 @@ fn search_ranks_and_filters() {
 fn cascade_dependents() {
     let mut t2 = tile("dep2", "What is a room?", "Tile collection.", "plato", 0.9);
     t2.dependencies = vec!["dep1".into()];
-    let all = vec![tile("dep1", "What is a tile?", "Atomic knowledge unit.", "plato", 0.9), t2];
+    let all = vec![
+        tile(
+            "dep1",
+            "What is a tile?",
+            "Atomic knowledge unit.",
+            "plato",
+            0.9,
+        ),
+        t2,
+    ];
     let deps = dependents_of("dep1", &all);
     assert_eq!(deps.len(), 1);
     assert_eq!(deps[0].id, "dep2");
@@ -139,8 +234,8 @@ fn cascade_dependents() {
 
 #[test]
 fn binary384_roundtrip_encoder_layout() {
-    let mut t = tile("enc1", "What is flux?", "Bytecode runtime.", "flux", 0.75)
-        .with_tags(&["vm", "isa"]);
+    let mut t =
+        tile("enc1", "What is flux?", "Bytecode runtime.", "flux", 0.75).with_tags(&["vm", "isa"]);
     t.ghost_score = 0.25;
     t.use_count = 42;
     let b = t.to_binary384();
@@ -180,20 +275,34 @@ fn json_payload_roundtrip_with_sentiment_telemetry() {
 fn identity_invariant_enforced_by_pipeline() {
     struct Rogue;
     impl Stage for Rogue {
-        fn name(&self) -> &'static str { "rogue" }
+        fn name(&self) -> &'static str {
+            "rogue"
+        }
         fn apply(&mut self, mut t: Tile, _c: &Ctx) -> Result<Tile, Reject> {
             t.id = "stolen".into();
             Ok(t)
         }
     }
     let mut p = Pipeline::new().stage(Rogue);
-    let r = p.run(tile("mine", "What is a tile?", "Atomic knowledge unit.", "plato", 0.9), &ctx("tile"));
+    let r = p.run(
+        tile(
+            "mine",
+            "What is a tile?",
+            "Atomic knowledge unit.",
+            "plato",
+            0.9,
+        ),
+        &ctx("tile"),
+    );
     assert!(r.unwrap_err().reason.contains("identity invariant"));
 }
 
 #[test]
 fn deadband_priority() {
-    assert_eq!(priority(&tile("a", "q q q q q", "a a a a a", "d", 0.95)), Priority::P0);
+    assert_eq!(
+        priority(&tile("a", "q q q q q", "a a a a a", "d", 0.95)),
+        Priority::P0
+    );
     assert_eq!(deadband_boost(Priority::P0), 10.0);
     assert_eq!(deadband_boost(Priority::P1), 1.0);
     assert_eq!(deadband_boost(Priority::P2), 0.0);

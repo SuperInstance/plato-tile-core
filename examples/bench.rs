@@ -6,9 +6,15 @@ use plato_tile_core::*;
 use std::time::Instant;
 
 fn main() {
-    let n: usize = std::env::args().nth(1).and_then(|s| s.parse().ok()).unwrap_or(200_000);
+    let n: usize = std::env::args()
+        .nth(1)
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(200_000);
     let now = 1_700_000_000u64;
-    let ctx = Ctx { query: "constraint theory flux tile".into(), now };
+    let ctx = Ctx {
+        query: "constraint theory flux tile".into(),
+        now,
+    };
     let domains = ["constraint_theory", "flux", "plato", "deadband"];
     let tiles: Vec<Tile> = (0..n)
         .map(|i| {

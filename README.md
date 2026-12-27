@@ -45,3 +45,15 @@ behaviors are parity tests here (`tests/parity.rs`), not replacements on
 faith. Numbers: [PROVING-GROUND.md](PROVING-GROUND.md).
 
 MIT.
+
+## Install
+
+```toml
+[dependencies]
+plato-tile-core = "0.1"
+```
+
+## Related
+
+- [tile-refiner](https://github.com/SuperInstance/tile-refiner) — Python feeder: raw submissions in, structured tiles out
+- [conservation-core](https://github.com/SuperInstance/conservation-core) — sibling core: budgets, ledger, drift audit
