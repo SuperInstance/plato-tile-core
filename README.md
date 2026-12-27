@@ -8,7 +8,7 @@ as transforms on that single type, each declaring what it conserves.
 
 ```toml
 [dependencies]
-plato-tile-core = "0.1"
+plato-tile-core = "0.1.5"
 ```
 
 ## Why this exists
@@ -34,6 +34,19 @@ reason }`), never a panic.
 The original crates stay published and untouched; their behaviors are parity
 tests here (`tests/parity.rs`), not replacements on faith. Measured numbers:
 [PROVING-GROUND.md](PROVING-GROUND.md).
+
+## Theory
+
+The lifecycle invariant: for every stage `S` and tile `t`, either
+`S(t)` is a `Reject` or the output tile has the same `id` and
+`provenance` as `t`; only `Store` changes `version` (monotone per id,
+`parent_version` = previous version) and only `Score` writes `score`.
+The pipeline checks identity after each stage, so the invariant holds
+for user-written stages too, not only the built-ins — pinned in
+`tests/textbook_invariants.rs` with a deliberately identity-rewriting
+stage. Scores are weighted sums of signals in `[0, 1]`-ish ranges with
+inherited weights (below); they are comparable within one weighting,
+not probabilities, and the e2e weighting sums to 1.10.
 
 ## Worked example
 
@@ -119,7 +132,7 @@ layout, byte for byte.
 | `search`, `diff`, `dependents_of`, `priority`, `deadband_boost` | readings over tile sets |
 | `to_json`/`from_json`, `to_binary384`/`from_binary384`, `checksum` | wire forms |
 
-## Limitations
+## Honest limitations
 
 - **In-memory only.** `Store` and `Dedup` hold state in `HashMap`/`Vec`;
   persistence, replication, and concurrent access are the host's job. There
