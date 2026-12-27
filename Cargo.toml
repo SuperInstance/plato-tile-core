@@ -1,0 +1,11 @@
+[package]
+name = "plato-tile-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "One Tile type + stage traits: the plato-tile pipeline reinvented as a conserved lifecycle (validate/score/dedup/store/search/version/codec as stages, not formats)"
+repository = "https://github.com/SuperInstance/plato-tile-core"
+keywords = ["plato", "tile", "pipeline", "knowledge"]
+categories = ["data-structures"]
+
+[dependencies]
