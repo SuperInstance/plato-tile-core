@@ -46,6 +46,7 @@
 //! assert!(out.score > 0.0 && out.version == 1);
 //! ```
 
+#![doc = include_str!("../README.md")]
 use std::collections::{HashMap, HashSet};
 
 /// Polarity of a tile's claim (e2e `Polarity`; sentiment sign).
