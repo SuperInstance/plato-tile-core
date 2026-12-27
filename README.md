@@ -146,6 +146,22 @@ layout, byte for byte.
   parity behaviors are pinned in `tests/parity.rs` against the original
   `plato-tile-*` crates.
 
+## Not this? Look next
+
+- Need raw-submission intake (dedup + TF-IDF structuring)? That feeder is [tile-refiner](https://github.com/SuperInstance/tile-refiner-rs); this crate starts from a structured `Tile` and runs lifecycle stages (Validate/Score/Dedup/Store) as `Tile -> Result<Tile, Reject>` transforms.
+- Need persistence/replication/concurrency? In-memory only (`HashMap`/`Vec`), `Pipeline` is `&mut` state; hosts own storage and locking. JSON is hand-rolled for this one schema — not a general JSON parser; do not feed untrusted general JSON.
+- Need semantic/embedding dedup? Jaccard over whitespace word sets of the question only; rephrased near-duplicates pass. Scores are heuristics with inherited weights, not calibrated probabilities.
+
+## Goes with
+
+Recipe: tile-refiner output → `Pipeline::new().stage(Validate).stage(Score).stage(Dedup).stage(Store)` → identity (id+provenance) conserved by all stages and enforced by the pipeline; only Store advances `version`, only Score writes `score`; rejection is data (`Reject {stage, reason}`), never a panic. Companions: [conservation-core](https://github.com/SuperInstance/conservation-core) (conserved-lifecycle idea for quantities), [flux-vm-core](https://github.com/SuperInstance/flux-vm-core) (profiles as budgets), [deadband-primitive](https://github.com/SuperInstance/deadband-primitive) (`deadband_boost` reading). Wire forms: `to_json`/`from_json`, `to_binary384`/`from_binary384`, `checksum`.
+
+## Help improve / expand
+
+- New stage under the `Stage` trait (`name`, `invariant`, `apply`): declare what it conserves; done when a test shows the pipeline rejecting an identity-rewriting stage.
+- Embedding-based dedup behind a feature: state similarity metric and threshold; Jaccard behaviour must not change silently.
+- A stage sequence where identity/version/score invariants break without a `Reject` falsifies the lifecycle claim — submit the tiles.
+
 ## Related
 
 - [tile-refiner](https://github.com/SuperInstance/tile-refiner-rs) — the
